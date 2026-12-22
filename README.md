@@ -32,10 +32,13 @@ Installing puts an icon on your home screen. It opens like an app and works with
 
 ## 3. Where your data is stored
 
-Your trades and screenshots are saved **inside the browser on each device**. Nothing is sent to GitHub or any server.
+Your trades and screenshots are saved **inside the browser on each device**.
+
+- **Sync off:** nothing leaves the device. Your laptop and your phone each have their **own separate** journal.
+- **Sync on (section 6):** a copy of your trades, screenshots and settings is also sent to **your own private GitHub repository** (`trade-journal-data`). Nothing goes to any other server.
+- **Fill from screenshot (optional):** only the screenshot you choose is sent to Claude to be read.
 
 This means:
-- Without sync, your laptop and your phone each have their **own separate** journal.
 - If you clear your browser data, uninstall the browser, or lose the phone, the journal on that device is gone, unless you use sync or have a backup.
 
 That is why sync (section 6) and backups matter.
@@ -117,6 +120,17 @@ If both devices already had trades, the first sync joins them together. Nothing 
 
 ---
 
+## Checks when you save a trade (v1.9)
+
+The app now refuses entries that would make your numbers wrong, and says why in red under the box:
+
+- **A Loss typed without a minus sign** (e.g. `50`) is saved as `−50`. A loss can never add to your profit. Older losses saved this way are read as minus amounts too, and the dashboard tells you once how many it found.
+- **A Win or Loss with no P&L** is stopped (it used to count as $0). Choose **Open** if the trade is still running.
+- **A Win with a minus P&L**, or a Win/Loss of exactly 0 (that's a Breakeven), is stopped.
+- **A date more than one day ahead** is stopped. One day ahead is allowed because MT5 server time can already be tomorrow.
+- **Stop loss and take profit on the wrong side:** a Long (buy) needs the stop below entry and the target above it; a Short (sell) the other way round.
+- **Lot size 0** is stopped (leave it blank if you don't know it).
+
 ## 7. Quick guide to the app
 
 - **Log trade:** fill the form, tap **Confirm** on each checklist step you saw, add screenshots per step. On a laptop you can paste a screenshot with **Ctrl+V**: it goes into the highlighted step. Then tap **Save trade**.
@@ -130,7 +144,7 @@ Changing the checklist only affects **new** trades. Old trades always keep the s
 
 ## Automatic numbers and reading screenshots
 
-- **R:R, Risk, P&L and Outcome fill themselves** from the prices and lot size, for gold, silver and forex pairs (blue boxes). P&L is an estimate: MT5 adds commission and swap, so type MT5's figure over it if it differs. For indices or crypto, set "Money per 1.00 price move" in Settings.
+- **R:R, Risk, P&L and Outcome fill themselves** from the prices and lot size, for gold, silver and forex pairs (teal boxes). P&L is an estimate: MT5 adds commission and swap, so type MT5's figure over it if it differs. For indices or crypto, set "Money per 1.00 price move" in Settings.
 - **📷 Fill from screenshot** (Log trade tab) sends a trade screenshot to Claude (Anthropic's AI), which fills the boxes for you to check (yellow boxes). Boxes you already typed are never overwritten. It needs your own Claude API key from console.anthropic.com (Settings → Read trades from screenshots) and costs roughly 2–4 US cents per screenshot. The key stays on the device where you enter it.
 
 ## Password lock
@@ -153,14 +167,15 @@ Settings → **Password lock** locks the journal on each device with a password,
 
 ## Setting it up for someone else
 
-A full, click-by-click guide (with pictures, and every problem we ran into) is in [`guide/Trade-Journal-Setup-Guide.pdf`](guide/Trade-Journal-Setup-Guide.pdf).
+A full, click-by-click guide (with pictures, and every problem we ran into) is in [`guide/guide.html`](guide/guide.html) (updated for v1.9). The PDF copy, [`guide/Trade-Journal-Setup-Guide.pdf`](guide/Trade-Journal-Setup-Guide.pdf), still shows v1.5 and the old blue look; the steps are the same.
 
 ## For developers
 
 - `index.html`: the whole app (HTML, CSS, JS, no libraries). `SPEC.md`: the full specification. Read it before making changes.
-- `sw.js`: offline cache. Bump the `CACHE` name on each release.
+- `sw.js`: offline cache. Bump the `CACHE` name on each release. It clears **only** caches whose names start with `trade-journal-`, because Personal Evaluation lives on the same site (billlygene.github.io) and has its own `pe-` caches.
 - `manifest.json`, `icon*.png`, `icon.svg`: phone install.
 - Sync: the `sync` module in `index.html` (GitHub git data API: one commit per sync, per-trade "later `updatedAt` wins", `conflicts/` keeps losing copies).
 - Tests (need Playwright and Chromium, plus Python 3 for a local web server):
   - `NODE_PATH=$(npm root -g) node tests/e2e.js`: the whole app.
   - `NODE_PATH=$(npm root -g) node tests/sync.js`: two devices syncing through a fake GitHub API (`tests/fake-github.js`).
+- `node tests/checks.js`: the v1.9 save checks (plain Node, no browser needed).

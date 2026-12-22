@@ -1,6 +1,9 @@
 // Service worker: lets the app open offline after the first visit.
 // Bump CACHE when releasing a new version so phones pick up the update.
-const CACHE = 'trade-journal-v1.8';
+// v1.9: this site (billlygene.github.io) also holds Personal Evaluation. Each app now clears
+// only its own saved copies, so updating one app no longer wipes the other's offline copy.
+const PREFIX = 'trade-journal-';
+const CACHE = PREFIX + 'v1.9';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -10,7 +13,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.indexOf(PREFIX) === 0 && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -27,10 +30,10 @@ self.addEventListener('fetch', event => {
           if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
           return res;
         })
-        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+        .catch(() => caches.open(CACHE).then(c => c.match('./index.html').then(r => r || c.match('./'))))
     );
     return;
   }
-  // Other files (icons, manifest): cache first, then network.
-  event.respondWith(caches.match(req).then(r => r || fetch(req)));
+  // Other files (icons, manifest): cache first (this app's cache only), then network.
+  event.respondWith(caches.open(CACHE).then(c => c.match(req)).then(r => r || fetch(req)));
 });

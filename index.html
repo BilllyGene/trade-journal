@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trade Journal</title>
 <meta name="description" content="Trade journal: track, review, improve.">
-<meta name="theme-color" content="#1d4ed8">
+<meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Journal">
@@ -21,7 +21,7 @@
   --bg: #f4f5f7; --card: #ffffff; --text: #1d2433; --muted: #6b7280; --border: #e3e6eb;
   --input: #ffffff; --input-border: #cfd4dc;
   --green: #15803d; --green-bg: #e7f6ec; --red: #c62828; --red-bg: #fdecec;
-  --blue: #1d4ed8; --blue-bg: #e8effd; --grey: #6b7280; --grey-bg: #eef0f3;
+  --blue: #0f766e; --blue-bg: #e3f3f1; --grey: #6b7280; --grey-bg: #eef0f3;
   --amber-bg: #fff7e0; --amber: #8a5a00;
   --grid: #e9ecf0; --shadow: 0 1px 2px rgba(16,24,40,.05);
   color-scheme: light;
@@ -31,7 +31,7 @@
     --bg: #0f1115; --card: #181b21; --text: #e6e8ec; --muted: #9aa1ad; --border: #2a2f38;
     --input: #11141a; --input-border: #353b46;
     --green: #4ade80; --green-bg: #15301f; --red: #f87171; --red-bg: #3a1c1c;
-    --blue: #7ea6ff; --blue-bg: #1a2542; --grey: #9aa1ad; --grey-bg: #262a31;
+    --blue: #2dd4bf; --blue-bg: #11302c; --grey: #9aa1ad; --grey-bg: #262a31;
     --amber-bg: #33290f; --amber: #f2c86b;
     --grid: #262b33; --shadow: none;
     color-scheme: dark;
@@ -41,7 +41,7 @@
   --bg: #0f1115; --card: #181b21; --text: #e6e8ec; --muted: #9aa1ad; --border: #2a2f38;
   --input: #11141a; --input-border: #353b46;
   --green: #4ade80; --green-bg: #15301f; --red: #f87171; --red-bg: #3a1c1c;
-  --blue: #7ea6ff; --blue-bg: #1a2542; --grey: #9aa1ad; --grey-bg: #262a31;
+  --blue: #2dd4bf; --blue-bg: #11302c; --grey: #9aa1ad; --grey-bg: #262a31;
   --amber-bg: #33290f; --amber: #f2c86b;
   --grid: #262b33; --shadow: none;
   color-scheme: dark;
@@ -54,6 +54,18 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 .wrap { max-width: 900px; margin: 0 auto; padding: 0 12px 80px; }
+/* v1.9 phone layout: tabs float at the bottom like the other apps. Laptop keeps the top tabs. */
+@media (max-width: 899px) {
+  .wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  nav.tabs {
+    position: fixed; top: auto; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    max-width: 560px; margin: 0 auto; z-index: 40; gap: 2px; padding: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(16,24,40,.18);
+  }
+  nav.tabs button { border: 0; background: transparent; border-radius: 12px; min-height: 46px; font-size: 13px; }
+  #toast { bottom: calc(90px + env(safe-area-inset-bottom)); }
+}
 header { padding: 18px 2px 8px; display: flex; gap: 8px; align-items: flex-start; }
 h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
@@ -298,7 +310,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
   .metric .v { font-size: 19px; }
 }
 @media (max-width: 400px) {
-  .wrap { padding: 0 8px 80px; }
+  .wrap { padding-left: 8px; padding-right: 8px; }
   .card { padding: 12px; }
   nav.tabs button { font-size: 13px; }
   .details { grid-template-columns: 1fr 1fr; }
@@ -328,6 +340,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
     <div class="tab-help"><button type="button" class="linkbtn" data-help="h-dashboard">? What do these numbers mean?</button></div>
     <div class="card reminders" id="reminders"></div>
     <div id="backupNudge" class="nudge hidden"></div>
+    <div id="dataCheckNote" class="nudge hidden" role="status"></div>
     <div id="dashEmpty" class="card empty hidden">
       <p><strong>No trades yet.</strong></p>
       <p class="muted small">Your numbers and charts will show here once you log trades.</p>
@@ -710,7 +723,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
         <tr><td>Exit / SL / TP</td><td>Leave Exit blank while the trade is open.</td></tr>
         <tr><td>Lot size</td><td>Optional, for your own records.</td></tr>
         <tr><td>Risk</td><td><b>Fills itself</b> from Entry, SL and lot size for gold, silver and forex pairs. It's the money you lose if the stop is hit. With Risk filled, the app shows your result in <b>R</b> (e.g. +2.0R = you made twice what you risked).</td></tr>
-        <tr><td>P&amp;L</td><td><b>Fills itself</b> once Entry, Exit and lot size are in, as an estimate. MT5 also charges commission and swap, so type MT5's exact figure over it when it differs. For a loss tap <b>±</b> to make it negative (iPhone keypads have no minus key). Estimated P&amp;L is marked "est." in the Trade log.</td></tr>
+        <tr><td>P&amp;L</td><td><b>Fills itself</b> once Entry, Exit and lot size are in, as an estimate. MT5 also charges commission and swap, so type MT5's exact figure over it when it differs. For a loss you can tap <b>±</b> to make it negative (iPhone keypads have no minus key). If you forget, the app saves a Loss as a minus amount anyway: a loss never adds to your profit. Estimated P&amp;L is marked "est." in the Trade log.</td></tr>
         <tr><td>R:R ratio</td><td><b>Fills itself</b> from Entry, SL and TP. Type a number only to override it.</td></tr>
         <tr><td>Outcome *</td><td>Picked for you from the P&amp;L sign once the trade has an exit (Win, Loss or Breakeven). Choose <b>Open</b> yourself for a running trade.</td></tr>
         <tr><td>Setup grade</td><td>A+ (everything lined up) to C (weak). Later you can see whether A+ setups really pay better.</td></tr>
@@ -839,7 +852,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
       <ul>
         <li>Install it: Android Chrome <b>⋮ → Add to Home screen</b>; iPhone Safari <b>Share → Add to Home Screen</b>. It then opens like an app and works offline.</li>
         <li>On iPhone, installing also protects your data: Safari can clear data for websites you haven't opened in a while.</li>
-        <li>Use <b>±</b> next to P&amp;L to enter a loss.</li>
+        <li>Use <b>±</b> next to P&amp;L to enter a loss. If you forget the minus, a Loss is still saved as a minus amount.</li>
         <li>To get a new version of the app: close it fully and open it again. Settings → About shows the version.</li>
       </ul>
     </details>
@@ -861,7 +874,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
       <summary>11. Fill a trade from a screenshot</summary>
       <ol>
         <li>Take a screenshot showing the trade: MT5's trade or history line, the position details, or the chart with entry, SL and TP lines.</li>
-        <li>On <b>Log trade</b>, tap <b>📷 Fill from screenshot</b> and choose it. On a laptop you can instead click the blue box and press <b>Ctrl+V</b>.</li>
+        <li>On <b>Log trade</b>, tap <b>📷 Fill from screenshot</b> and choose it. On a laptop you can instead click the teal box and press <b>Ctrl+V</b>.</li>
         <li>Wait 5 to 20 seconds. Empty boxes fill in and turn <b>yellow</b>. Check each one against the screenshot.</li>
         <li>Fill what's still missing (checklist, plan, emotion), then <b>Save trade</b>.</li>
       </ol>
@@ -905,7 +918,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
       <summary>12. Common problems</summary>
       <table class="help-table">
         <tr><th>Problem</th><th>Fix</th></tr>
-        <tr><td>"Please check the highlighted fields"</td><td>Scroll to the red messages: usually Outcome, Entry price, or Followed my plan.</td></tr>
+        <tr><td>"Please check the highlighted fields"</td><td>Scroll to the red messages: usually Outcome, Entry price, or Followed my plan. Since v1.9 the app also stops: a Win or Loss with no P&amp;L, a Win with a minus P&amp;L, a date more than a day ahead, a Long with its stop loss above entry (or take profit below), a Short the other way round, and a lot size of 0.</td></tr>
         <tr><td>"Enter a number only"</td><td>Remove letters or symbols from a price box. A comma for decimals is fine.</td></tr>
         <tr><td>Win rate or R:R shows "—"</td><td>Not enough data yet: it needs at least one closed win or loss, or valid Entry/SL/TP. "—" means "nothing to show", not an error.</td></tr>
         <tr><td>No R:R calculated</td><td>Prices don't make sense for the direction. For a Long, SL must be below Entry and TP above it; for a Short, the other way round.</td></tr>
@@ -931,7 +944,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
 /* =========================================================================
    Constants
    ========================================================================= */
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 const SCHEMA_VERSION = 1;
 const BACKUP_APP_ID = 'xauusd-trade-journal';
 const CLOSED = new Set(['Win', 'Loss', 'Breakeven']);
@@ -1218,6 +1231,8 @@ function normalizeTrade(r) {
   t.mistakes = Array.isArray(t.mistakes) ? t.mistakes.filter(m => typeof m === 'string') : [];
   t.emotion = typeof t.emotion === 'string' ? t.emotion : '';
   t.notes = typeof t.notes === 'string' ? t.notes : '';
+  // v1.9: a Loss can never add to profit. A loss typed without its minus sign is read as negative.
+  if (t.outcome === 'Loss' && t.pnl != null && t.pnl > 0) t.pnl = -t.pnl;
   t.pnlEstimated = !!t.pnlEstimated && t.pnl != null;
   t.checklistSnapshot = Array.isArray(t.checklistSnapshot) ? t.checklistSnapshot.map(s => ({ name: String((s && s.name) || ''), description: String((s && s.description) || '') })) : [];
   const n = t.checklistSnapshot.length;
@@ -1249,6 +1264,7 @@ function shotIdsOf(t) { return t.stepScreenshots.flat().concat(t.generalScreensh
    App state
    ========================================================================= */
 let trades = [];          // normalised, includes deleted tombstones
+const dataCheck = { fixedLosses: 0, negWins: 0, noPnl: 0, shown: false };
 let settings = defaultSettings();
 let device = { key: 'device', lastBackupAt: null };
 const urlCache = new Map();  // shot id -> object URL
@@ -1274,6 +1290,11 @@ function renderInstrumentChoices() {
 async function loadAll() {
   const [tr, s, dv] = await Promise.all([store.list('trades'), store.get('meta', 'settings'), store.get('meta', 'device')]);
   trades = tr.map(normalizeTrade);
+  // v1.9: tell the user once per visit about older entries the new checks would have stopped.
+  const liveRaw = tr.filter(r => r && !r.deleted);
+  dataCheck.fixedLosses = liveRaw.filter(r => r.outcome === 'Loss' && numOrNull(r.pnl) > 0).length;
+  dataCheck.negWins = liveRaw.filter(r => r.outcome === 'Win' && numOrNull(r.pnl) < 0).length;
+  dataCheck.noPnl = liveRaw.filter(r => (r.outcome === 'Win' || r.outcome === 'Loss') && numOrNull(r.pnl) == null).length;
   settings = normalizeSettings(s);
   device = Object.assign({ key: 'device', lastBackupAt: null }, dv || {});
 }
@@ -1555,8 +1576,8 @@ function updateHints() {
   let h = '';
   if (draft.auto.has('pnl')) h = 'Estimated from prices × lot. MT5 adds commission and swap, so type MT5\'s figure over it if it differs.';
   if (pnl != null && isFinite(pnl) && risk > 0) h = (h ? h + ' · ' : '') + `Result: ${rFmt(pnl / risk)}`;
-  if (outcome === 'Loss' && pnl > 0) h = (h ? h + ' · ' : '') + 'A loss is usually negative: tap ± to switch.';
-  if (outcome === 'Win' && pnl < 0) h = (h ? h + ' · ' : '') + 'A win is usually positive: tap ± to switch.';
+  if (outcome === 'Loss' && pnl > 0) h = (h ? h + ' · ' : '') + `Will be saved as ${money(-pnl)}, because it is a loss.`;
+  if (outcome === 'Win' && pnl < 0) h = (h ? h + ' · ' : '') + 'A win cannot be a minus amount: tap ± to switch.';
   $('pnlHint').textContent = h;
   $('planReq').style.visibility = outcome === 'Open' ? 'hidden' : 'visible';
 }
@@ -1588,6 +1609,26 @@ function readForm() {
   if (v.entry == null && !errors.some(e => e[0] === 'entry')) errors.push(['entry', 'Entry price is required.']);
   else if (v.entry != null && v.entry <= 0) errors.push(['entry', 'Entry price must be above 0.']);
   ['exit', 'sl', 'tp', 'lot', 'risk'].forEach(k => { if (v[k] != null && v[k] < 0) errors.push([k, 'Must not be negative.']); });
+  // v1.9 checks: dates, stop and target sides, P&L that matches the outcome.
+  if (!errors.some(e => e[0] === 'date') && v.date > addDays(todayStr(), 1)) errors.push(['date', 'This date is in the future. Please check it.']); // one day allowed for MT5 server time
+  if (v.lot != null && v.lot === 0) errors.push(['lot', 'Lot size must be above 0, or leave it blank.']);
+  if (v.entry != null && v.entry > 0) {
+    const L = v.direction === 'Long';
+    if (v.sl != null && v.sl > 0 && (L ? v.sl > v.entry : v.sl < v.entry))
+      errors.push(['sl', L ? 'For a Long (buy), the stop loss must be below the entry price.' : 'For a Short (sell), the stop loss must be above the entry price.']);
+    if (v.tp != null && v.tp > 0 && (L ? v.tp <= v.entry : v.tp >= v.entry))
+      errors.push(['tp', L ? 'For a Long (buy), the take profit must be above the entry price.' : 'For a Short (sell), the take profit must be below the entry price.']);
+  }
+  v.signFlipped = false;
+  if ((v.outcome === 'Win' || v.outcome === 'Loss') && v.pnl == null && !errors.some(e => e[0] === 'pnl'))
+    errors.push(['pnl', `A ${v.outcome.toLowerCase()} needs its P&L. Copy the figure from MT5, or choose Open if the trade is still running.`]);
+  if (v.outcome === 'Win' && v.pnl != null && v.pnl < 0)
+    errors.push(['pnl', 'A win cannot be a minus amount. Remove the minus (tap ±), or change Outcome to Loss.']);
+  if (v.outcome === 'Win' && v.pnl === 0)
+    errors.push(['pnl', 'A win of 0 is a breakeven. Change Outcome to Breakeven, or enter the profit.']);
+  if (v.outcome === 'Loss' && v.pnl === 0)
+    errors.push(['pnl', 'A loss of 0 is a breakeven. Change Outcome to Breakeven, or enter the loss.']);
+  if (v.outcome === 'Loss' && v.pnl != null && v.pnl > 0) { v.pnl = -v.pnl; v.signFlipped = true; }
   if (v.rr != null && v.rr <= 0) errors.push(['rr', 'R:R must be above 0, or leave it blank.']);
   if (v.rr != null) v.rr = Math.round(v.rr * 100) / 100;
   if (v.outcome && v.outcome !== 'Open' && draft.followedPlan == null) errors.push(['followedPlan', 'Please choose Yes or No.']);
@@ -1610,6 +1651,7 @@ async function onSave(e) {
   }
   const now = new Date().toISOString();
   const orig = draft.original;
+  const flipped = v.signFlipped; delete v.signFlipped;
   const rec = normalizeTrade(Object.assign({}, v, {
     id: draft.editingId || uuid(),
     createdAt: orig ? orig.createdAt : now,
@@ -1646,7 +1688,7 @@ async function onSave(e) {
   const idx = trades.findIndex(t => t.id === rec.id);
   if (idx >= 0) trades[idx] = rec; else trades.push(rec);
   draft.dirty = false;
-  toast(orig ? 'Trade updated' : 'Trade saved');
+  toast(flipped ? `Saved as a loss of ${money(rec.pnl)}` : orig ? 'Trade updated' : 'Trade saved');
   sync.schedule();
   resetForm();
   refreshAll();
@@ -1699,6 +1741,18 @@ function renderDashboard() {
     el('button', { type: 'button', class: 'btn small', onclick: exportJson }, 'Back up now'));
   nudge.classList.toggle('hidden', !nudgeMsg);
 
+  // v1.9 one-off notice about older entries
+  const dc = $('dataCheckNote');
+  if (dc) {
+    const bits = [];
+    if (dataCheck.fixedLosses) bits.push(`${dataCheck.fixedLosses} older loss${dataCheck.fixedLosses === 1 ? ' was' : 'es were'} saved without a minus sign and counted as profit. ${dataCheck.fixedLosses === 1 ? 'It now counts' : 'They now count'} as ${dataCheck.fixedLosses === 1 ? 'a loss' : 'losses'}, so your Net P&L may be lower than before.`);
+    if (dataCheck.negWins) bits.push(`${dataCheck.negWins} win${dataCheck.negWins === 1 ? ' has' : 's have'} a minus P&L. Open the Trade log, filter Outcome: Win, and check ${dataCheck.negWins === 1 ? 'it' : 'them'}.`);
+    if (dataCheck.noPnl) bits.push(`${dataCheck.noPnl} win${dataCheck.noPnl === 1 ? '' : 's'} or loss${dataCheck.noPnl === 1 ? '' : 'es'} ha${dataCheck.noPnl === 1 ? 's' : 've'} no P&L and count${dataCheck.noPnl === 1 ? 's' : ''} as 0. Edit ${dataCheck.noPnl === 1 ? 'it' : 'them'} to add the MT5 figure.`);
+    dc.replaceChildren();
+    if (bits.length && !dataCheck.shown) dc.append(el('span', { style: 'flex:1;min-width:200px' }, bits.join(' ')),
+      el('button', { type: 'button', class: 'btn small', onclick: () => { dataCheck.shown = true; dc.classList.add('hidden'); } }, 'OK'));
+    dc.classList.toggle('hidden', !bits.length || dataCheck.shown);
+  }
   $('dashEmpty').classList.toggle('hidden', live.length > 0);
 
   // Metric cards

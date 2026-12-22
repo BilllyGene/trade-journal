@@ -238,3 +238,4 @@ Then:
 
 - v1.4–v1.5: any instrument (Settings → Main instrument), account currency symbol, prices keep typed decimals, per-instrument dashboard picker and log filter.
 - v1.6: in-app Guide (header "?" button, a "How to…" link on each tab, 11 fold-out sections). Keep it in step with the app when features change.
+- v1.9: save checks: a Loss with a plus P&L is stored as minus (old records read the same way, dashboard notes how many); a Win/Loss needs a P&L; a Win can't be minus; Win/Loss of 0 refused (Breakeven); date at most 1 day ahead; Long SL ≤ entry < TP, Short the reverse; lot > 0. sw.js clears only `trade-journal-` caches (PE shares the origin). Teal accent; phone (under 900px) gets a floating bottom tab bar, laptop keeps top tabs.
