@@ -72,7 +72,7 @@
     <li>The files: what each one does</li>
     <li>Final checklist</li>
   </ol>
-  <p class="small" style="margin-top:30px">Version of the app described here: <b>v1.5</b>. You can always see the version at the bottom of the app's Settings tab (picture in part 4).</p>
+  <p class="small" style="margin-top:30px">Version of the app described here: <b>v1.9</b>. (Some pictures still show the older blue look; on a phone the tabs now sit in a bar at the bottom of the screen. The steps are the same.) You can always see the version at the bottom of the app's Settings tab (picture in part 4).</p>
 </div>
 
 <!-- 1 -->
@@ -275,7 +275,7 @@
 <section>
   <h3 style="margin-top:0">6.3 Connect the app on this device</h3>
   <ol>
-    <li>Open the journal app. Check the version is <b>v1.5 or newer</b> (part 4.3).</li>
+    <li>Open the journal app. Check the version is <b>v1.9 or newer</b> (part 4.3).</li>
     <li>Tap the <span class="k">Sync off</span> chip at the top right. It opens <b>Settings → Sync between devices</b>.</li>
     <li><b>GitHub username:</b> the friend's username, exactly. <b>Private repository name:</b> <code>trade-journal-data</code>.</li>
     <li>Click in <b>Access token</b> and paste (Ctrl+V on a laptop; long-press → Paste on a phone). Underneath it should say <b>"93 characters ✓ looks complete"</b> (or close to 93). Tap <span class="k">Show</span> to see what you pasted.</li>
@@ -343,8 +343,8 @@
   <h3>8.2 Editing the app yourself</h3>
   <p>Click a file on GitHub → the <b>pencil</b> icon → edit → <span class="k">Commit changes</span>. After <b>any</b> change to the app, also bump the version in two places, so phones stop using their offline copy:</p>
   <ol>
-    <li><code>sw.js</code>, line 3: <code>const CACHE = 'trade-journal-v1.5';</code> → change to <code>v1.6</code>.</li>
-    <li><code>index.html</code>: search (Ctrl+F) for <code>APP_VERSION</code> and change <code>'1.5'</code> to <code>'1.6'</code>. This is the number shown in Settings → About.</li>
+    <li><code>sw.js</code>, line 6: <code>const CACHE = PREFIX + 'v1.9';</code> → change to <code>v1.10</code>.</li>
+    <li><code>index.html</code>: search (Ctrl+F) for <code>APP_VERSION</code> and change <code>'1.9'</code> to <code>'1.10'</code>. This is the number shown in Settings → About.</li>
   </ol>
   <div class="box why"><b class="t">Why bump the version</b>The phone keeps a copy of the app so it works offline. A new version name tells it to throw the old copy away. Without it, a phone can keep showing the old app.</div>
   <h3>8.3 Your data is never in the app files</h3>
@@ -383,7 +383,7 @@
     <li>App: forked or uploaded; the repository's main page lists <code>index.html</code> directly. (Route A: skip.)</li>
     <li>Pages turned on: <b>main</b> / <b>(root)</b>; the site opens at <code>USERNAME.github.io/trade-journal/</code>.</li>
     <li>Installed on the phone's home screen.</li>
-    <li>Settings → About shows v1.5 or newer.</li>
+    <li>Settings → About shows v1.9 or newer.</li>
     <li>Main instrument, account currency, checklist and limits set.</li>
     <li>Private repository <code>trade-journal-data</code> created; the name ends in <code>data</code>, not <code>data-</code>.</li>
     <li>Laptop token: only <code>trade-journal-data</code>, Contents: Read and write, about a year's expiry; copied with the copy icon.</li>
