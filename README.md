@@ -93,9 +93,9 @@ Sync keeps both devices the same by themselves. It uses a free **private** GitHu
 This is a different repository from the app's code (`trade-journal`). The app's code is public; your data repository is private.
 
 **Step 2: create an access token** (a password that only opens this one repository)
-1. On GitHub, click your profile picture → **Settings**.
+1. On GitHub, click your profile picture → **Settings**. (Or tap "GitHub's token page" in the app's Sync settings.)
 2. At the bottom of the left menu: **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-3. Token name: e.g. `journal laptop`. Expiration: pick the longest offered.
+3. Token name: e.g. `journal laptop`. Expiration: pick the longest offered, and note the date: the app can remind you a week before.
 4. **Repository access** → **Only select repositories** → choose `trade-journal-data`.
 5. **Permissions** → **Repository permissions** → **Contents** → **Read and write**. Leave everything else as it is.
 6. Click **Generate token** and copy it (it starts with `github_pat_`). GitHub shows it only once.
@@ -111,7 +111,7 @@ Do step 2 again on the other device (name it e.g. `journal phone`), then step 3.
 If both devices already had trades, the first sync joins them together. Nothing is deleted.
 
 ### Good to know
-- **Token expired?** The chip turns red with "did not accept the access token". Make a new token (step 2) and connect again (step 3). Your trades are safe in the meantime.
+- **Token run out or replaced?** The chip turns red and Settings says GitHub turned down the token. Make a new token (step 2), then in Settings → Sync tap **Paste a new token**, paste it and tap **Save and sync**. Your username and repository stay filled in. Your trades are safe on the device in the meantime, and the first good sync joins both devices' trades.
 - **Lost a device?** On GitHub: Settings → Developer settings → Fine-grained tokens → delete that device's token.
 - **Disconnect this device** (in Settings) only removes the token from that device. Trades stay on the device and on GitHub.
 - **Delete all trades and screenshots** (Danger zone) clears only *this* device when sync is on. Everything comes back on the next sync. To remove a trade everywhere, delete it from the Trade log.
@@ -119,6 +119,14 @@ If both devices already had trades, the first sync joins them together. Nothing 
 - Make sure both devices show roughly the right time. "Later change wins" uses the device clock.
 
 ---
+
+## What's new in v2.0
+
+- **Faster logging:** date, time, session, the last instrument, the last lot for that instrument, direction (from your stop loss), risk, R:R, P&L and outcome fill themselves. You type entry, stop loss, take profit, and the exit when it closes. Every box shows an example for the instrument you picked.
+- **Close trade:** open trades have a Close trade button in the Trade log. Type the exit; P&L and outcome fill in.
+- **24 instruments:** gold, silver, forex majors and crosses, US30, NAS100, SPX500, GER40, UK100, BTCUSD, ETHUSD, SOLUSD, XRPUSD, oil, plus your own (Settings → Instruments). Check your broker's contract size for indices, crypto and oil.
+- **Teal or blue:** Settings → Look → Colour. The logo follows. The home-screen icon keeps the colour it had when installed.
+- **Easier sync repair:** Paste a new token (keeps username and repository), Test connection, a reminder a week before the token runs out, and a dashboard message when sync stops.
 
 ## Checks when you save a trade (v1.9)
 
@@ -144,7 +152,7 @@ Changing the checklist only affects **new** trades. Old trades always keep the s
 
 ## Automatic numbers and reading screenshots
 
-- **R:R, Risk, P&L and Outcome fill themselves** from the prices and lot size, for gold, silver and forex pairs (teal boxes). P&L is an estimate: MT5 adds commission and swap, so type MT5's figure over it if it differs. For indices or crypto, set "Money per 1.00 price move" in Settings.
+- **R:R, Risk, P&L and Outcome fill themselves** from the prices and lot size, for every instrument in Settings → Instruments (shaded boxes). P&L is an estimate: MT5 adds commission and swap, so type MT5's figure over it if it differs. For an instrument that isn't listed, add it in Settings → Instruments.
 - **📷 Fill from screenshot** (Log trade tab) sends a trade screenshot to Claude (Anthropic's AI), which fills the boxes for you to check (yellow boxes). Boxes you already typed are never overwritten. It needs your own Claude API key from console.anthropic.com (Settings → Read trades from screenshots) and costs roughly 2–4 US cents per screenshot. The key stays on the device where you enter it.
 
 ## Password lock

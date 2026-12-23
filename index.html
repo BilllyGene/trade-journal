@@ -15,6 +15,7 @@
 <script>
   // Apply saved theme before first paint (tiny UI preference only).
   try { var t = localStorage.getItem('tj-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  try { if (localStorage.getItem('tj-accent') === 'blue') document.documentElement.dataset.accent = 'blue'; } catch (e) {}
 </script>
 <style>
 :root {
@@ -46,6 +47,12 @@
   --grid: #262b33; --shadow: none;
   color-scheme: dark;
 }
+/* v2.0 colour choice (Settings > Look). Teal is the default; blue is the original colour. */
+:root { --brand: #0f766e; }
+:root[data-accent="blue"] { --brand: #1d4ed8; --blue: #1d4ed8; --blue-bg: #e8effd; }
+:root[data-accent="blue"][data-theme="dark"] { --blue: #7ea6ff; --blue-bg: #1a2542; }
+@media (prefers-color-scheme: dark) { :root[data-accent="blue"]:not([data-theme="light"]) { --blue: #7ea6ff; --blue-bg: #1a2542; } }
+.logo { width: 36px; height: 36px; flex: none; color: var(--brand); margin-top: 1px; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
@@ -54,7 +61,7 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 .wrap { max-width: 900px; margin: 0 auto; padding: 0 12px 80px; }
-/* v1.9 phone layout: tabs float at the bottom like the other apps. Laptop keeps the top tabs. */
+/* phone layout (since v1.9): tabs float at the bottom like the other apps. Laptop keeps the top tabs. */
 @media (max-width: 899px) {
   .wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   nav.tabs {
@@ -240,6 +247,11 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .sync-status { font-weight: 600; font-size: 14px; display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
 .sync-status.ok { color: var(--green); } .sync-status.err { color: var(--red); }
 .steps { margin: 6px 0 10px; padding-left: 20px; font-size: 14px; }
+.inst-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 36px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.inst-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.inst-chips button { border: 1px solid var(--input-border); background: var(--input); color: var(--text); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; min-height: 34px; padding: 2px 12px; cursor: pointer; }
+.inst-chips button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.fill-note { background: var(--blue-bg); color: var(--text); border-radius: 9px; padding: 8px 12px; font-size: 13.5px; margin: 0 0 10px; }
 .steps li { margin: 4px 0; }
 
 /* Lightbox, toast, banner */
@@ -320,6 +332,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
 <body>
 <div class="wrap">
   <header>
+    <svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="currentColor"/><polyline points="96,360 196,268 268,316 416,160" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><circle cx="416" cy="160" r="30" fill="#f2c86b"/></svg>
     <div style="flex:1;min-width:0"><h1>Trade Journal</h1><p class="sub" id="subtitle">XAUUSD · Track, review, improve</p></div>
     <button type="button" id="syncChip" class="sync-chip hidden" title="Sync between devices"></button>
     <button type="button" id="helpBtn" class="sync-chip help-btn" title="How to use the app" aria-label="Guide: how to use the app"><b>?</b><span class="help-word">Guide</span></button>
@@ -419,11 +432,12 @@ body.locked .wrap, body.locked #toast { display: none !important; }
           </div>
           <div id="aiStatus" class="small"></div>
         </div>
+        <p class="fill-note" id="fillNote">Filled for you: date, time, session, instrument, lot size, direction (from your stop loss), risk, R:R, P&amp;L and outcome. You type: entry, stop loss, take profit, and the exit once the trade closes.</p>
         <p class="hint auto-legend"><span class="sw sw-auto"></span>worked out by the app · <span class="sw sw-ai"></span>read from your screenshot: check it. Type over any box to change it.</p>
         <div class="grid2">
           <div class="field" data-f="date"><label class="lbl" for="f-date">Date <span class="req">*</span></label><input type="date" id="f-date"><div class="err"></div></div>
           <div class="field" data-f="time"><label class="lbl" for="f-time">Time</label><input type="time" id="f-time"><div class="err"></div></div>
-          <div class="field" data-f="instrument"><label class="lbl" for="f-instrument">Instrument</label><input type="text" id="f-instrument" value="XAUUSD" autocapitalize="characters" list="instrumentList"><datalist id="instrumentList"></datalist><div class="err"></div></div>
+          <div class="field" data-f="instrument"><label class="lbl" for="f-instrument">Instrument</label><input type="text" id="f-instrument" value="XAUUSD" autocapitalize="characters" list="instrumentList"><datalist id="instrumentList"></datalist><div class="inst-chips" id="instChips"></div><div class="err"></div></div>
           <div class="field" data-f="session"><label class="lbl" for="f-session">Session</label>
             <select id="f-session">
               <option value="London">London (07:00–11:00 GMT)</option>
@@ -452,7 +466,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
           <div class="field full" data-f="followedPlan"><label class="lbl">Followed my plan? <span class="req" id="planReq">*</span></label>
             <div class="seg" id="f-plan"><button type="button" data-v="yes">Yes</button><button type="button" data-v="no">No</button></div><div class="err"></div></div>
           <div class="field full" data-f="mistakes"><label class="lbl">Mistakes</label><div class="chips" id="f-mistakes"></div></div>
-          <div class="field full" data-f="notes"><label class="lbl" for="f-notes">Notes / markup observations</label><textarea id="f-notes" rows="3"></textarea></div>
+          <div class="field full" data-f="notes"><label class="lbl" for="f-notes">Notes / markup observations</label><textarea id="f-notes" rows="3" placeholder="e.g. London break and retest of the 2380 level. Entered on the engulfing candle. Moved stop to entry at +1R."></textarea></div>
         </div>
       </div>
 
@@ -482,6 +496,9 @@ body.locked .wrap, body.locked #toast { display: none !important; }
       <h2>Appearance</h2>
       <div class="seg" id="themeSeg"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></div>
       <p class="hint">Auto follows your device setting.</p>
+      <label class="lbl" style="margin-top:12px;display:block;font-size:13px;font-weight:600">Colour</label>
+      <div class="seg" id="accentSeg"><button type="button" data-v="teal">Teal</button><button type="button" data-v="blue">Blue</button></div>
+      <p class="hint">Changes the app's colour and logo on this device. The icon on your home screen keeps the colour it had when you installed the app: to change it, remove the app from the home screen and add it again.</p>
     </div>
 
     <div class="card">
@@ -584,8 +601,10 @@ body.locked .wrap, body.locked #toast { display: none !important; }
         <p class="small" style="margin:0"><strong>One-time setup</strong> (click-by-click steps are in the README, section "Sync"):</p>
         <ol class="steps">
           <li>On GitHub, create a new <strong>private</strong> repository named <code>trade-journal-data</code>.</li>
-          <li>Create a <strong>fine-grained access token</strong>: only that repository, permission <em>Contents: Read and write</em>.</li>
-          <li>Fill in below and tap Connect. Then do steps 2 and 3 on your other device, with a new token made for that device.</li>
+          <li>Make a token (a password that opens only that repository) on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's token page</a>:
+            Token name <em>journal phone</em> (or <em>journal laptop</em>) · Expiration: <strong>the longest offered</strong> · Repository access: <em>Only select repositories</em> → <code>trade-journal-data</code> · Permissions → Contents: <strong>Read and write</strong> · Generate token.</li>
+          <li>Tap the <strong>copy icon</strong> next to the new token (it starts <code>github_pat_</code> and is about 93 characters). Paste it below and tap Connect. GitHub shows it only once.</li>
+          <li>On your other device, make a second token the same way. Each device has its own token.</li>
         </ol>
         <div class="grid2">
           <div class="field"><label class="lbl" for="s-ghOwner">GitHub username</label><input type="text" id="s-ghOwner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. BilllyGene"></div>
@@ -593,10 +612,12 @@ body.locked .wrap, body.locked #toast { display: none !important; }
           <div class="field full"><label class="lbl" for="s-ghToken">Access token</label>
             <div class="inline-input"><input type="password" id="s-ghToken" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="icon-btn" id="tokenShow" style="padding:0 10px">Show</button></div>
             <div class="hint" id="tokenHint"></div></div>
+          <div class="field"><label class="lbl" for="s-ghExpiry">Token runs out on (optional)</label><input type="date" id="s-ghExpiry"><div class="hint">The date GitHub showed. The app reminds you a week before.</div></div>
         </div>
         <p class="hint">The token is kept only in this browser on this device. It can open only the one repository you chose.</p>
         <div class="err" id="syncConnErr"></div>
-        <div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="syncConnect">Connect and sync</button></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="syncConnect">Connect and sync</button><button type="button" class="btn" id="syncTest">Test connection</button></div>
+        <div class="small" id="syncTestOut"></div>
       </div>
       <div id="syncOn" class="hidden">
         <div id="syncStatus" class="sync-status"></div>
@@ -605,10 +626,36 @@ body.locked .wrap, body.locked #toast { display: none !important; }
         <label class="check"><input type="checkbox" id="syncAuto"><span>Sync automatically (when the app opens, after every change, and every few minutes)</span></label>
         <div class="row">
           <button type="button" class="btn primary" id="syncNow">Sync now</button>
+          <button type="button" class="btn" id="newTokenBtn">Paste a new token</button>
           <button type="button" class="btn" id="syncOff">Disconnect this device</button>
+        </div>
+        <div id="newTokenBox" class="hidden" style="margin-top:10px">
+          <p class="small" style="margin:0 0 6px">Make a new token on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's token page</a> (same choices as before: only <code>trade-journal-data</code>, Contents: Read and write, the longest expiration), tap its copy icon, then paste it here. Your username and repository stay as they are.</p>
+          <div class="grid2">
+            <div class="field full"><label class="lbl" for="s-newToken">New access token</label>
+              <div class="inline-input"><input type="password" id="s-newToken" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="icon-btn" id="newTokenShow" style="padding:0 10px">Show</button></div>
+              <div class="hint" id="newTokenHint"></div></div>
+            <div class="field"><label class="lbl" for="s-newExpiry">Runs out on (optional)</label><input type="date" id="s-newExpiry"></div>
+          </div>
+          <div class="err" id="newTokenErr"></div>
+          <div class="row" style="margin-top:6px"><button type="button" class="btn primary" id="newTokenSave">Save and sync</button></div>
         </div>
         <p class="hint">Disconnecting only removes the token from this device. Your trades stay here and on GitHub.</p>
       </div>
+    </div>
+
+    <div class="card" id="instCard">
+      <h2>Instruments</h2>
+      <p class="small" style="margin-top:0">The app works out risk and P&amp;L from your prices for every instrument below. The number is the money you make or lose when the price moves by 1.00 with 1 lot. Brokers differ for indices, crypto and oil, so check your broker's contract details once and change the number if yours is different.</p>
+      <details id="instDetails"><summary class="linkbtn" style="display:inline-block">Show the instrument list</summary>
+        <div id="instList"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div class="field"><label class="lbl" for="s-newSym">Add your own: symbol</label><input type="text" id="s-newSym" autocapitalize="characters" placeholder="e.g. JP225 or LTCUSD"></div>
+          <div class="field"><label class="lbl" for="s-newSize">Money per 1.00 move, 1 lot</label><input type="text" inputmode="decimal" id="s-newSize" placeholder="e.g. 1"></div>
+        </div>
+        <div class="err" id="instErr"></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn small" id="instAdd">Add instrument</button><button type="button" class="btn primary small" id="instSave">Save instruments</button></div>
+      </details>
     </div>
 
     <div class="card">
@@ -714,15 +761,15 @@ body.locked .wrap, body.locked #toast { display: none !important; }
       <summary>2. Logging a trade: every field explained</summary>
       <table class="help-table">
         <tr><th>Field</th><th>What to put</th></tr>
-        <tr><td>Date / Time</td><td>When you entered. Date starts as today. Time is optional, but it lets the app guess the session.</td></tr>
-        <tr><td>Instrument</td><td>Starts as your main instrument (Settings). Type another for this trade if needed; suggestions pop up.</td></tr>
+        <tr><td>Date / Time</td><td>When you entered. Both start as now. Change them if you log the trade later.</td></tr>
+        <tr><td>Instrument</td><td>Starts as the instrument you logged last on this device. Tap one of the buttons under the box, or type another (suggestions pop up). The example prices in the boxes change to match it.</td></tr>
         <tr><td>Session</td><td>London 07:00–11:00, New York 13:00–17:00, Asia 00:00–04:00 GMT, or Other. Picked from the time automatically until you choose one yourself.</td></tr>
-        <tr><td>Direction</td><td>Long (buy) or Short (sell).</td></tr>
+        <tr><td>Direction</td><td>Long (buy) or Short (sell). <b>Fills itself</b> from your stop loss: a stop below entry means Long, above means Short. Choose it yourself to override.</td></tr><tr><td>Lot size</td><td><b>Fills itself</b> with the lot you used last time on this instrument. Type over it if it's different, e.g. 0.10.</td></tr>
         <tr><td>Outcome *</td><td>Win, Loss, Breakeven, or <b>Open</b> if the trade is still running.</td></tr>
         <tr><td>Entry price *</td><td>Exactly as MT5 shows it. Decimals are kept (2385.40, 1.08523).</td></tr>
         <tr><td>Exit / SL / TP</td><td>Leave Exit blank while the trade is open.</td></tr>
         <tr><td>Lot size</td><td>Optional, for your own records.</td></tr>
-        <tr><td>Risk</td><td><b>Fills itself</b> from Entry, SL and lot size for gold, silver and forex pairs. It's the money you lose if the stop is hit. With Risk filled, the app shows your result in <b>R</b> (e.g. +2.0R = you made twice what you risked).</td></tr>
+        <tr><td>Risk</td><td><b>Fills itself</b> from Entry, SL and lot size for every instrument in Settings → Instruments (gold, silver, forex, indices, crypto, oil). It's the money you lose if the stop is hit. With Risk filled, the app shows your result in <b>R</b> (e.g. +2.0R = you made twice what you risked).</td></tr>
         <tr><td>P&amp;L</td><td><b>Fills itself</b> once Entry, Exit and lot size are in, as an estimate. MT5 also charges commission and swap, so type MT5's exact figure over it when it differs. For a loss you can tap <b>±</b> to make it negative (iPhone keypads have no minus key). If you forget, the app saves a Loss as a minus amount anyway: a loss never adds to your profit. Estimated P&amp;L is marked "est." in the Trade log.</td></tr>
         <tr><td>R:R ratio</td><td><b>Fills itself</b> from Entry, SL and TP. Type a number only to override it.</td></tr>
         <tr><td>Outcome *</td><td>Picked for you from the P&amp;L sign once the trade has an exit (Win, Loss or Breakeven). Choose <b>Open</b> yourself for a running trade.</td></tr>
@@ -806,10 +853,10 @@ body.locked .wrap, body.locked #toast { display: none !important; }
     <details id="h-settings">
       <summary>6. Settings: making the journal yours</summary>
       <ul>
-        <li><b>Appearance</b>: Light, Dark or Auto (follows the phone or laptop setting).</li>
+        <li><b>Appearance</b>: Light, Dark or Auto (follows the phone or laptop setting). <b>Colour</b>: Teal or Blue; the logo changes with it. The home-screen icon keeps the colour it had when you installed the app.</li>
         <li><b>Checklist steps</b>: load preset A (ICC) or B, or write your own 1 to 8 steps, reorder with ↑ ↓, then <b>Save checklist</b>. Old trades keep the steps they were logged with, so your history stays honest when your strategy changes.</li>
         <li><b>Main instrument</b> and <b>Account currency symbol</b>: what you trade most, and the money symbol used everywhere.</li>
-        <li><b>Money per 1.00 price move for 1 lot</b>: only needed if the automatic P&amp;L/Risk estimate is missing or wrong for your main instrument (e.g. indices).</li>
+        <li><b>Instruments</b>: 24 instruments are built in. Each has a number: the money you make or lose when the price moves 1.00 with 1 lot. Brokers differ for indices, crypto and oil: check yours and change it if needed. Add your own symbol at the bottom of the list.</li>
         <li><b>Read trades from screenshots</b>: where you save your Claude API key (part 11).</li>
         <li><b>Password lock</b>: lock the journal on this device with a password (part 13).</li>
         <li><b>Max trades per day/week</b> and <b>Daily loss limit</b>: leave blank to hide. They feed the line under the reminders.</li>
@@ -826,14 +873,14 @@ body.locked .wrap, body.locked #toast { display: none !important; }
         <tr><td>Synced 2 min ago (green)</td><td>All good.</td></tr>
         <tr><td>Syncing…</td><td>Working. Wait a moment.</td></tr>
         <tr><td>Offline (grey)</td><td>No internet. Keep logging; it catches up by itself.</td></tr>
-        <tr><td>Sync problem (red)</td><td>Tap it. The message in Settings says what's wrong, usually an expired token: make a new one and paste it again.</td></tr>
+        <tr><td>Sync problem (red)</td><td>Tap it. If Settings says GitHub turned down the token, it has run out or was replaced: tap <b>Paste a new token</b>, make a new token on GitHub (same choices as before) and paste it. <b>Test connection</b> checks a token before it syncs.</td></tr>
         <tr><td>Sync off (dashed)</td><td>Not set up on this device. Tap it to set up.</td></tr>
       </table>
       <ul>
         <li>Sync runs when the app opens, a few seconds after every change, every 5 minutes, and when the internet returns. <b>Sync now</b> in Settings forces it.</li>
         <li>If the same trade is changed on both devices before they sync, the later change wins. The other version is kept in the GitHub repository's <code>conflicts</code> folder.</li>
         <li>Your checklist and settings sync too. Light/Dark mode stays per device.</li>
-        <li>Every device needs its own token (see README, part 6).</li>
+        <li>Every device needs its own token (see README, part 6). The app warns you a week before a token runs out.</li>
       </ul>
     </details>
 
@@ -924,7 +971,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
         <tr><td>No R:R calculated</td><td>Prices don't make sense for the direction. For a Long, SL must be below Entry and TP above it; for a Short, the other way round.</td></tr>
         <tr><td>Trade missing on the other device</td><td>Check the sync chip on both devices (part 7).</td></tr>
         <tr><td>A change to the app doesn't show</td><td>Refresh (laptop: F5) or close and reopen (phone), then check Settings → About.</td></tr>
-        <tr><td>P&amp;L or Risk doesn't fill itself</td><td>It needs Entry, Exit (or SL for risk) and Lot size, and a known instrument (gold, silver, forex pair). For others, set "Money per 1.00 price move" in Settings. Also check the account currency symbol is $, €, £ or ¥.</td></tr>
+        <tr><td>P&amp;L or Risk doesn't fill itself</td><td>It needs Entry, Exit (or SL for risk) and Lot size, and an instrument the app knows (Settings → Instruments). For others, add the instrument there with its money per 1.00 move. Forex crosses like GBPJPY only fill in if your account is in that currency: type MT5's figure. Also check the account currency symbol is $, €, £ or ¥.</td></tr>
         <tr><td>Screenshot reading says "out of credit" or "did not accept the key"</td><td>Add credit, or make a new key, at console.anthropic.com, then save the key again in Settings.</td></tr>
         <tr><td>"Storage full"</td><td>Export a backup, then delete old screenshots or trades you no longer need.</td></tr>
       </table>
@@ -944,7 +991,7 @@ body.locked .wrap, body.locked #toast { display: none !important; }
 /* =========================================================================
    Constants
    ========================================================================= */
-const APP_VERSION = '1.9';
+const APP_VERSION = '2.0';
 const SCHEMA_VERSION = 1;
 const BACKUP_APP_ID = 'xauusd-trade-journal';
 const CLOSED = new Set(['Win', 'Loss', 'Breakeven']);
@@ -971,7 +1018,7 @@ const DEFAULT_REMINDERS = ['Keep risk the same on every trade.', 'Probability ov
 function defaultSettings() {
   return {
     key: 'settings', checklist: clone(PRESET_A), mistakes: DEFAULT_MISTAKES.slice(), reminders: DEFAULT_REMINDERS.slice(),
-    maxTradesDay: null, maxTradesWeek: null, dailyLossLimit: null, startingBalance: null, instrument: 'XAUUSD', currency: '$', contractSize: null, theme: 'auto', updatedAt: null
+    maxTradesDay: null, maxTradesWeek: null, dailyLossLimit: null, startingBalance: null, instrument: 'XAUUSD', currency: '$', contractSize: null, instrumentSizes: {}, theme: 'auto', updatedAt: null
   };
 }
 
@@ -1071,10 +1118,44 @@ function calcRR(direction, entry, sl, tp) {
 // converted to the account currency only when that is simple (quote or base currency = account currency).
 const CURRENCY_CODES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD', 'NOK', 'SEK', 'DKK', 'ZAR', 'MXN', 'TRY', 'PLN', 'CNH'];
 const SYMBOL_CODES = { '$': 'USD', 'US$': 'USD', 'USD': 'USD', '€': 'EUR', 'EUR': 'EUR', '£': 'GBP', 'GBP': 'GBP', '¥': 'JPY', 'JPY': 'JPY' };
+// v2.0 instrument list. size = money per 1.00 price move for 1 lot, in the quote currency.
+// ex = an example price, shown in the boxes. Brokers differ for indices, crypto and oil: check
+// your broker's contract details and change the number in Settings > Instruments if needed.
+const INSTRUMENT_SPECS = {
+  XAUUSD: { g: 'Metals', size: 100, quote: 'USD', st: 5, ex: '2385.40', name: 'Gold' },
+  XAGUSD: { g: 'Metals', size: 5000, quote: 'USD', st: 0.2, ex: '28.450', name: 'Silver' },
+  EURUSD: { g: 'Forex majors', size: 100000, quote: 'USD', st: 0.003, ex: '1.08523' },
+  GBPUSD: { g: 'Forex majors', size: 100000, quote: 'USD', st: 0.003, ex: '1.27140' },
+  USDJPY: { g: 'Forex majors', size: 100000, quote: 'JPY', base: 'USD', st: 0.3, ex: '151.230' },
+  USDCHF: { g: 'Forex majors', size: 100000, quote: 'CHF', base: 'USD', st: 0.003, ex: '0.88310' },
+  USDCAD: { g: 'Forex majors', size: 100000, quote: 'CAD', base: 'USD', st: 0.003, ex: '1.36420' },
+  AUDUSD: { g: 'Forex majors', size: 100000, quote: 'USD', st: 0.003, ex: '0.66210' },
+  NZDUSD: { g: 'Forex majors', size: 100000, quote: 'USD', st: 0.003, ex: '0.61050' },
+  EURGBP: { g: 'Forex crosses', size: 100000, quote: 'GBP', base: 'EUR', st: 0.003, ex: '0.85320' },
+  EURJPY: { g: 'Forex crosses', size: 100000, quote: 'JPY', base: 'EUR', st: 0.3, ex: '163.450' },
+  GBPJPY: { g: 'Forex crosses', size: 100000, quote: 'JPY', base: 'GBP', st: 0.3, ex: '191.450' },
+  AUDJPY: { g: 'Forex crosses', size: 100000, quote: 'JPY', base: 'AUD', st: 0.3, ex: '99.870' },
+  US30: { g: 'Indices', size: 1, quote: 'USD', st: 100, ex: '38950.0', name: 'Dow Jones' },
+  NAS100: { g: 'Indices', size: 1, quote: 'USD', st: 50, ex: '18250.5', name: 'Nasdaq 100' },
+  SPX500: { g: 'Indices', size: 1, quote: 'USD', st: 10, ex: '5230.4', name: 'S&P 500' },
+  GER40: { g: 'Indices', size: 1, quote: 'EUR', st: 50, ex: '18350.0', name: 'DAX' },
+  UK100: { g: 'Indices', size: 1, quote: 'GBP', st: 20, ex: '7950.0', name: 'FTSE 100' },
+  BTCUSD: { g: 'Crypto', size: 1, quote: 'USD', st: 500, ex: '67250.00', name: 'Bitcoin' },
+  ETHUSD: { g: 'Crypto', size: 1, quote: 'USD', st: 30, ex: '3450.20', name: 'Ethereum' },
+  SOLUSD: { g: 'Crypto', size: 1, quote: 'USD', st: 3, ex: '145.30', name: 'Solana' },
+  XRPUSD: { g: 'Crypto', size: 1, quote: 'USD', st: 0.02, ex: '0.5230', name: 'XRP' },
+  USOIL: { g: 'Oil', size: 100, quote: 'USD', st: 1, ex: '78.45', name: 'US crude' },
+  UKOIL: { g: 'Oil', size: 100, quote: 'USD', st: 1, ex: '82.10', name: 'Brent crude' }
+};
+function instrumentSymbols(s = settings) { return [...new Set([...Object.keys(INSTRUMENT_SPECS), ...Object.keys(s.instrumentSizes || {})])]; }
 function contractInfo(instrument, s = settings) {
   const sym = String(instrument || '').toUpperCase();
   const acct = SYMBOL_CODES[s.currency] || null;
+  const spec = INSTRUMENT_SPECS[sym];
+  const own = s.instrumentSizes && s.instrumentSizes[sym];
+  if (own > 0) return { size: own, quote: spec ? spec.quote : (/^[A-Z]{6}$/.test(sym) && CURRENCY_CODES.includes(sym.slice(3)) ? sym.slice(3) : acct), base: spec ? spec.base || null : null };
   if (s.contractSize > 0 && sym === s.instrument) return { size: s.contractSize, quote: acct, base: null };
+  if (spec) return { size: spec.size, quote: spec.quote, base: spec.base || null };
   const m = /^(XAU|XAG|XPT|XPD|[A-Z]{3})([A-Z]{3})$/.exec(sym);
   if (!m) return null;
   const [, base, quote] = m;
@@ -1256,6 +1337,9 @@ function normalizeSettings(s) {
   if (!['light', 'dark', 'auto'].includes(out.theme)) out.theme = 'auto';
   out.instrument = String(out.instrument || '').trim().toUpperCase() || 'XAUUSD';
   out.currency = String(out.currency || '').trim().slice(0, 4) || '$';
+  const sizes = {};
+  if (s.instrumentSizes && typeof s.instrumentSizes === 'object') Object.entries(s.instrumentSizes).forEach(([k, v]) => { const n = numOrNull(v); const key = String(k).trim().toUpperCase(); if (key && n > 0) sizes[key] = n; });
+  out.instrumentSizes = sizes;
   return out;
 }
 function shotIdsOf(t) { return t.stepScreenshots.flat().concat(t.generalScreenshots); }
@@ -1272,7 +1356,7 @@ const pendingBlobs = new Map(); // shot id -> Blob (not yet saved)
 
 function liveTrades() { return trades.filter(t => !t.deleted); }
 function instrumentsInUse() { return [...new Set(liveTrades().map(t => t.instrument))].sort(); }
-const COMMON_INSTRUMENTS = ['XAUUSD', 'XAGUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'GBPJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'US30', 'NAS100', 'SPX500', 'GER40', 'BTCUSD', 'ETHUSD', 'USOIL'];
+const COMMON_INSTRUMENTS = Object.keys(INSTRUMENT_SPECS);
 // Trades shown on the dashboard: all, or one instrument.
 function dashTrades() { const i = $('dash-instrument').value; return liveTrades().filter(t => !i || t.instrument === i); }
 // Keep the instrument pickers in line with the trades that exist.
@@ -1416,10 +1500,12 @@ function resetForm() {
   draft = newDraft();
   draft.confirmed = draft.checklist.map(() => false);
   draft.stepShots = draft.checklist.map(() => []);
-  F('date').value = todayStr(); F('time').value = ''; F('instrument').value = settings.instrument;
+  const mem = lastUsed();
+  F('date').value = todayStr(); F('time').value = nowHHMM(); F('instrument').value = mem.instrument || settings.instrument;
   F('session').value = sessionFromTime(nowHHMM()) || 'Other';
   F('direction').value = 'Long'; F('outcome').value = '';
   ['entry', 'exit', 'sl', 'tp', 'lot', 'risk', 'pnl', 'rr', 'notes'].forEach(k => { F(k).value = ''; });
+  draft.auto.add('direction'); draft.auto.add('time');
   F('grade').value = ''; F('emotion').value = '';
   $('aiStatus').replaceChildren();
   recomputeAuto();
@@ -1429,12 +1515,39 @@ function resetForm() {
   $('cancelEdit').textContent = 'Clear form';
   draft.dirty = false;
 }
+// v2.0: remember this device's last instrument and the lot used for each instrument.
+function lastUsed() { try { return JSON.parse(localStorage.getItem('tj-last') || '{}') || {}; } catch (e) { return {}; } }
+function rememberUsed(t) {
+  const m = lastUsed(); m.instrument = t.instrument; m.lots = m.lots || {};
+  if (t.lot > 0) m.lots[t.instrument] = t.lot;
+  try { localStorage.setItem('tj-last', JSON.stringify(m)); } catch (e) {}
+}
+function updatePlaceholders() {
+  const sp = INSTRUMENT_SPECS[F('instrument').value.trim().toUpperCase()] || INSTRUMENT_SPECS.XAUUSD;
+  const dec = (sp.ex.split('.')[1] || '').length, ex = Number(sp.ex), fx = n => n.toFixed(dec);
+  const short = F('direction').value === 'Short';
+  F('entry').placeholder = `e.g. ${sp.ex}`;
+  F('sl').placeholder = `e.g. ${fx(short ? ex + sp.st : ex - sp.st)}`; F('tp').placeholder = `e.g. ${fx(short ? ex - 2 * sp.st : ex + 2 * sp.st)}`;
+  F('exit').placeholder = 'blank while open'; F('lot').placeholder = 'e.g. 0.10';
+  F('risk').placeholder = 'fills itself from stop + lot'; F('pnl').placeholder = 'fills itself, or MT5 figure e.g. 125.50'; F('rr').placeholder = 'fills itself';
+}
+function renderInstChips() {
+  const box = $('instChips'); if (!box) return;
+  const cur = F('instrument').value.trim().toUpperCase();
+  const recent = [];
+  [lastUsed().instrument, ...liveTrades().slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).map(t => t.instrument), settings.instrument]
+    .forEach(i => { if (i && !recent.includes(i)) recent.push(i); });
+  ['XAUUSD', 'EURUSD', 'GBPUSD', 'BTCUSD', 'US30'].forEach(i => { if (recent.length < 5 && !recent.includes(i)) recent.push(i); });
+  box.replaceChildren(...recent.slice(0, 5).map(i => el('button', { type: 'button', class: i === cur ? 'on' : '', onclick: () => {
+    F('instrument').value = i; draft.auto.delete('instrument'); draft.touched.add('instrument'); draft.dirty = true; recomputeAuto(); updateHints();
+  } }, i)));
+}
 function nowHHMM() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 function draftShotIds() { return draft ? draft.stepShots.flat().concat(draft.generalShots) : []; }
 
 function fillFormFromTrade(t, { duplicate = false } = {}) {
   draft = newDraft(duplicate ? settings.checklist : t.checklistSnapshot);
-  F('date').value = duplicate ? todayStr() : t.date; F('time').value = duplicate ? '' : t.time;
+  F('date').value = duplicate ? todayStr() : t.date; F('time').value = duplicate ? nowHHMM() : t.time;
   F('instrument').value = t.instrument; F('session').value = t.session; F('direction').value = t.direction;
   F('entry').value = t.entry ?? ''; F('sl').value = t.sl ?? ''; F('tp').value = t.tp ?? '';
   F('lot').value = t.lot ?? ''; F('risk').value = t.risk ?? ''; F('rr').value = t.rr ?? ''; F('grade').value = t.grade;
@@ -1555,7 +1668,17 @@ function setAuto(k, value) {
 }
 // Work out R:R, risk, P&L and outcome from the prices typed so far.
 function recomputeAuto() {
-  const t = { instrument: F('instrument').value.trim().toUpperCase(), direction: F('direction').value,
+  const instr = F('instrument').value.trim().toUpperCase();
+  // v2.0: lot from the last trade on this instrument; direction from where the stop (or target) sits.
+  const lots = lastUsed().lots || {};
+  if (!draft.editingId && canAutoFill('lot')) setAuto('lot', lots[instr] > 0 ? lots[instr] : null);
+  if (!draft.editingId && draft.auto.has('direction')) {
+    const e = numOrNull(F('entry').value), sl = numOrNull(F('sl').value), tp = numOrNull(F('tp').value);
+    const d = e == null ? null : sl != null && sl !== e ? (sl < e ? 'Long' : 'Short') : tp != null && tp !== e ? (tp > e ? 'Long' : 'Short') : null;
+    if (d) F('direction').value = d;
+  }
+  updatePlaceholders(); renderInstChips();
+  const t = { instrument: instr, direction: F('direction').value,
     entry: numOrNull(F('entry').value), exit: numOrNull(F('exit').value), sl: numOrNull(F('sl').value), tp: numOrNull(F('tp').value), lot: numOrNull(F('lot').value) };
   const rr = calcRR(t.direction, t.entry, t.sl, t.tp);
   setAuto('rr', rr == null ? null : rr.toFixed(2));
@@ -1687,6 +1810,7 @@ async function onSave(e) {
   removed.forEach(forgetShot);
   const idx = trades.findIndex(t => t.id === rec.id);
   if (idx >= 0) trades[idx] = rec; else trades.push(rec);
+  if (!orig) rememberUsed(rec);
   draft.dirty = false;
   toast(flipped ? `Saved as a loss of ${money(rec.pnl)}` : orig ? 'Trade updated' : 'Trade saved');
   sync.schedule();
@@ -1736,8 +1860,14 @@ function renderDashboard() {
     ? 'Your trades are only saved on this device, and sync is off, so your other device cannot see them. Set up sync (Settings → Sync between devices), or make a backup.'
     : 'You have not made a backup yet. A backup keeps your journal safe if this browser loses its data.';
   else if (last && live.length && (days > 7 || sinceCount > 10)) nudgeMsg = `Last backup was ${days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago'}, with ${sinceCount} new trade${sinceCount === 1 ? '' : 's'} since. Time for a fresh one.`;
+  if (sync.connected() && sync.status === 'err' && sync.errCode === 401) nudgeMsg = 'Sync has stopped: GitHub turned down this device\'s token, so your other device is not getting these trades. Make a new token and paste it in Settings → Sync.';
+  else if (sync.connected() && sync.tokenExpires) {
+    const left = Math.round((new Date(sync.tokenExpires + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 864e5);
+    if (left <= 7) nudgeMsg = left < 0 ? 'This device\'s sync token has run out. Make a new one and paste it in Settings → Sync.' : `This device's sync token runs out ${left === 0 ? 'today' : left === 1 ? 'tomorrow' : 'in ' + left + ' days'}. Make a new one now and paste it in Settings → Sync.`;
+  }
+  const syncFix = sync.connected() && nudgeMsg && /token/.test(nudgeMsg);
   if (nudgeMsg) nudge.append(el('span', { style: 'flex:1;min-width:200px' }, nudgeMsg),
-    syncOff ? el('button', { type: 'button', class: 'btn small', onclick: openSyncSettings }, 'Set up sync') : null,
+    syncOff || syncFix ? el('button', { type: 'button', class: 'btn small', onclick: openSyncSettings }, syncFix ? 'Fix sync' : 'Set up sync') : null,
     el('button', { type: 'button', class: 'btn small', onclick: exportJson }, 'Back up now'));
   nudge.classList.toggle('hidden', !nudgeMsg);
 
@@ -1981,6 +2111,7 @@ function tradeCard(t) {
   }
   if (t.generalScreenshots.length) card.append(el('div', { class: 'small muted', style: 'margin-top:8px;font-weight:600' }, 'General screenshots'), el('div', { class: 'shots' }, t.generalScreenshots.map(id => thumb(id, `${fmtDate(t.date)} · General`))));
   card.append(el('div', { class: 'card-actions' },
+    t.outcome === 'Open' ? el('button', { type: 'button', class: 'btn small primary', onclick: () => closeTrade(t.id) }, 'Close trade') : null,
     el('button', { type: 'button', class: 'btn small', onclick: () => editTrade(t.id) }, 'Edit'),
     el('button', { type: 'button', class: 'btn small', onclick: () => duplicateTrade(t.id) }, 'Duplicate'),
     el('button', { type: 'button', class: 'btn small danger', onclick: () => deleteTrade(t.id) }, 'Delete')));
@@ -1988,6 +2119,14 @@ function tradeCard(t) {
 }
 function clearFilters() { ['flt-outcome', 'flt-session', 'flt-plan', 'flt-instrument', 'flt-range'].forEach(id => { $(id).value = ''; }); renderLog(); }
 function confirmLeaveDraft() { return !draft.dirty || confirm('You have unsaved changes in the Log trade form. Discard them?'); }
+// v2.0: an open trade closes in one step: type the exit, the rest fills itself.
+function closeTrade(id) {
+  editTrade(id);
+  if (!draft || draft.editingId !== id) return;
+  F('outcome').value = ''; draft.auto.add('outcome'); draft.dirty = true;
+  recomputeAuto(); updateHints();
+  F('exit').scrollIntoView({ block: 'center' }); F('exit').focus({ preventScroll: true });
+}
 function editTrade(id) {
   const t = trades.find(x => x.id === id); if (!t) return;
   if (!confirmLeaveDraft()) return;
@@ -2025,6 +2164,19 @@ async function deleteTrade(id) {
 let ckWork = [];
 function renderThemeSeg() {
   $('themeSeg').querySelectorAll('button').forEach(b => { b.className = b.dataset.v === settings.theme ? 'on' : ''; b.setAttribute('aria-pressed', String(b.dataset.v === settings.theme)); });
+}
+// v2.0 colour choice: per device, like light/dark.
+function getAccent() { return document.documentElement.dataset.accent === 'blue' ? 'blue' : 'teal'; }
+function applyAccent(a) {
+  if (a === 'blue') document.documentElement.dataset.accent = 'blue'; else delete document.documentElement.dataset.accent;
+  try { localStorage.setItem('tj-accent', a === 'blue' ? 'blue' : 'teal'); } catch (e) {}
+  const b = a === 'blue';
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = b ? '#1d4ed8' : '#0f766e';
+  const fav = document.querySelector('link[rel="icon"]'); if (fav) fav.href = b ? 'icon-blue.svg' : 'icon.svg';
+  const ati = document.querySelector('link[rel="apple-touch-icon"]'); if (ati) ati.href = b ? 'icon-blue-192.png' : 'icon-192.png';
+  const man = document.querySelector('link[rel="manifest"]'); if (man) man.href = b ? 'manifest-blue.json' : 'manifest.json';
+  $('accentSeg').querySelectorAll('button').forEach(x => { x.className = x.dataset.v === getAccent() ? 'on' : ''; x.setAttribute('aria-pressed', String(x.dataset.v === getAccent())); });
+  renderCharts();
 }
 function applyTheme() {
   const t = settings.theme;
@@ -2084,6 +2236,31 @@ async function saveLimits() {
   vals.reminders = lines('s-reminders'); vals.mistakes = lines('s-mistakes');
   try { await saveSettings(vals); } catch (err) { toast('Not saved. ' + storageAdvice(err), true); return; }
   renderLimits(); if (!draft.dirty && !draft.editingId) resetForm(); else renderFormDynamic(); refreshAll(); toast('Settings saved');
+}
+let instWork = {};
+function renderInstList() {
+  const box = $('instList'); box.replaceChildren();
+  const groups = {};
+  instrumentSymbols().forEach(sym => { const g = (INSTRUMENT_SPECS[sym] || { g: 'My instruments' }).g; (groups[g] = groups[g] || []).push(sym); });
+  Object.keys(instWork).forEach(sym => { if (!INSTRUMENT_SPECS[sym] && !(groups['My instruments'] || []).includes(sym)) (groups['My instruments'] = groups['My instruments'] || []).push(sym); });
+  Object.entries(groups).forEach(([g, syms]) => {
+    box.append(el('h3', null, g));
+    syms.forEach(sym => {
+      const spec = INSTRUMENT_SPECS[sym];
+      const inp = el('input', { type: 'text', inputmode: 'decimal', value: instWork[sym] ?? '', placeholder: spec ? String(spec.size) : '', 'aria-label': `${sym}: money per 1.00 move for 1 lot` });
+      inp.addEventListener('input', () => { const n = parseNum(inp.value); if (n > 0) instWork[sym] = n; else delete instWork[sym]; });
+      box.append(el('div', { class: 'inst-row' },
+        el('div', null, el('strong', null, sym), spec && spec.name ? el('span', { class: 'muted small' }, ' ' + spec.name) : null,
+          el('div', { class: 'hint', style: 'margin:0' }, spec ? `Default ${spec.size.toLocaleString('en-US')} ${spec.quote}${spec.g === 'Forex crosses' ? ' · P&L fills itself only if your account is in ' + spec.quote : ''}` : 'Your own instrument')),
+        inp,
+        spec ? el('span') : el('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove ${sym}`, onclick: () => { delete instWork[sym]; delete settings.instrumentSizes[sym]; renderInstList(); } }, '✕')));
+    });
+  });
+}
+async function saveInstruments() {
+  try { await saveSettings({ instrumentSizes: Object.assign({}, instWork) }); } catch (err) { toast('Not saved. ' + storageAdvice(err), true); return; }
+  renderInstrumentChoices(); if (!draft.dirty && !draft.editingId) resetForm(); else { recomputeAuto(); updateHints(); }
+  toast('Instruments saved');
 }
 async function renderDataInfo() {
   const live = liveTrades();
@@ -2409,7 +2586,7 @@ function applyAiResult(r, blob) {
     if (!(k in clean)) continue;
     const box = F(k), mine = box.value;
     // Direction and date always have a value; treat the untouched defaults as empty.
-    const untouched = ['instrument', 'direction', 'date'].includes(k) && !draft.touched.has(k);
+    const untouched = ['instrument', 'direction', 'date', 'time'].includes(k) && !draft.touched.has(k);
     if (mine.trim() === '' || draft.auto.has(k) || draft.aiFilled.has(k) || untouched) {
       box.value = String(clean[k]); draft.auto.delete(k); draft.aiFilled.add(k); filled.push(label);
     } else if (!same(k, mine, clean[k])) conflicts.push({ k, label, mine, theirs: String(clean[k]) });
@@ -2687,6 +2864,8 @@ const sync = (() => {
   let running = null, again = false, timer = null;
 
   const connected = () => !!(cfg && cfg.token && cfg.owner && cfg.repo);
+  let tokenExpiryHeader = null; // GitHub sends the token's end date with each answer (when the browser lets the app read it)
+  const expiryFromHeader = () => { if (!tokenExpiryHeader) return null; const d = new Date(tokenExpiryHeader.replace(' UTC', 'Z').replace(' ', 'T').replace(/ ([+-]\d{2})(\d{2})$/, '$1:$2')); return isNaN(d) ? null : ymd(d); };
   async function load() { cfg = (await store.get('meta', 'sync')) || null; if (connected()) state = { status: cfg.lastSyncAt ? 'ok' : 'off', msg: '' }; render(); }
   async function saveCfg(patch) { cfg = Object.assign({ key: 'sync' }, cfg, patch); await store.put('meta', cfg); }
 
@@ -2699,10 +2878,11 @@ const sync = (() => {
         body: body ? JSON.stringify(body) : undefined
       });
     } catch (e) { throw new SyncError('offline', 'No internet connection. Sync will run when you are back online.'); }
+    try { const ex = res.headers.get('github-authentication-token-expiration'); if (ex) tokenExpiryHeader = ex; } catch (e) {}
     if (res.ok) return res.status === 204 ? null : res.json();
     let data = {}; try { data = await res.json(); } catch (e) {}
     const m = data.message || res.statusText || '';
-    if (res.status === 401) throw new SyncError(401, 'GitHub did not accept the access token. It may be incomplete, old (regenerating a token cancels the old code) or expired. Copy the new token right after generating it and paste it again.');
+    if (res.status === 401) throw new SyncError(401, 'GitHub turned down this device\'s token. Usually it has run out (every token stops on the date picked when it was made) or a newer token replaced it. Tap "Paste a new token" below and follow the steps. Your trades are safe on this device meanwhile.');
     if (res.status === 403 && /rate limit/i.test(m)) throw new SyncError(403, 'GitHub says too many requests. Sync will try again later.');
     if (res.status === 403) throw new SyncError(403, 'The token is not allowed to change this repository. Give it "Contents: Read and write" access to this repository.');
     if (res.status === 404) throw new SyncError(404, `Repository "${c.owner}/${c.repo}" not found. Check the spelling exactly as GitHub shows it (watch for an extra "-" at the end), and that the token was given access to this repository.`);
@@ -2817,7 +2997,7 @@ const sync = (() => {
         if (result.conflicts) toast(`Synced. ${result.conflicts} trade${result.conflicts === 1 ? ' was' : 's were'} edited on two devices: kept the later edit, the other copy is saved in GitHub (conflicts folder).`);
         else if (manual || result.received) toast(`Synced: ${result.received} received, ${result.sent} sent`);
       } catch (e) {
-        state = e.code === 'offline' ? { status: 'offline', msg: e.message } : { status: 'err', msg: e.message || String(e) };
+        state = e.code === 'offline' ? { status: 'offline', msg: e.message } : { status: 'err', msg: e.message || String(e), code: e.code };
         if (manual) toast(state.msg, state.status === 'err');
       } finally { running = null; render(); renderDashboard(); }
       if (again) { again = false; schedule(300); }
@@ -2834,14 +3014,31 @@ const sync = (() => {
     if (m) return { owner: m[1], repo: m[2].replace(/\.git$/, '') };
     return { owner: (owner || '').trim().replace(/^@/, ''), repo: (repo || '').trim() };
   }
-  async function connect(ownerIn, repoIn, tokenIn) {
+  // v2.0: check username, repository and token without syncing anything.
+  async function test(ownerIn, repoIn, tokenIn) {
+    const c = ownerIn ? Object.assign(parseRepoInput(ownerIn, repoIn), { token: (tokenIn || '').trim() }) : cfg;
+    if (!c || !c.owner || !c.repo || !c.token) throw new SyncError('input', 'Fill in your GitHub username, the repository name and the access token.');
+    const shape = checkTokenShape(c.token); if (shape) throw new SyncError('input', shape);
+    await checkRepo(c);
+    return { owner: c.owner, repo: c.repo, expires: expiryFromHeader() };
+  }
+  async function replaceToken(tokenIn, expiryIn) {
+    const token = (tokenIn || '').trim();
+    if (!token) throw new SyncError('input', 'Paste the new token first.');
+    const shape = checkTokenShape(token); if (shape) throw new SyncError('input', shape);
+    await checkRepo({ owner: cfg.owner, repo: cfg.repo, token });
+    await saveCfg({ token, tokenExpires: expiryFromHeader() || expiryIn || null });
+    state = { status: 'off', msg: '' };
+    return run({ manual: true });
+  }
+  async function connect(ownerIn, repoIn, tokenIn, expiryIn) {
     const { owner, repo } = parseRepoInput(ownerIn, repoIn); const token = (tokenIn || '').trim();
     if (!owner || !repo || !token) throw new SyncError('input', 'Fill in your GitHub username, the repository name and the access token.');
     const tokenProblem = checkTokenShape(token);
     if (tokenProblem) throw new SyncError('input', tokenProblem);
     const test = { owner, repo, token };
     await checkRepo(test); // throws a clear message if wrong, public or unreachable
-    await saveCfg({ owner, repo, token, auto: true, lastSyncAt: (cfg && cfg.owner === owner && cfg.repo === repo) ? cfg.lastSyncAt : null });
+    await saveCfg({ owner, repo, token, tokenExpires: expiryFromHeader() || expiryIn || null, auto: true, lastSyncAt: (cfg && cfg.owner === owner && cfg.repo === repo) ? cfg.lastSyncAt : null });
     return run({ manual: true });
   }
   async function disconnect() {
@@ -2862,7 +3059,9 @@ const sync = (() => {
       const st = $('syncStatus');
       st.className = 'sync-status ' + ({ ok: 'ok', err: 'err' }[state.status] || '');
       st.replaceChildren(el('i'), state.status === 'ok' ? `Last synced ${agoText(cfg.lastSyncAt)}` : label);
-      $('syncWhere').textContent = `Connected to the private repository ${cfg.owner}/${cfg.repo}.`;
+      const hx = expiryFromHeader(); if (hx && hx !== cfg.tokenExpires) { cfg.tokenExpires = hx; store.put('meta', cfg).catch(() => {}); }
+      $('syncWhere').textContent = `Connected to the private repository ${cfg.owner}/${cfg.repo}.` + (cfg.tokenExpires ? ` This device's token runs out on ${fmtDate(cfg.tokenExpires)}.` : '');
+      if (state.status === 'err' && state.code === 401) $('newTokenBox').classList.remove('hidden');
       $('syncMsg').textContent = state.status === 'err' || state.status === 'offline' ? state.msg : '';
       $('syncAuto').checked = !!cfg.auto;
       $('syncNow').disabled = state.status === 'busy';
@@ -2871,7 +3070,7 @@ const sync = (() => {
       if (!$('s-ghRepo').value) $('s-ghRepo').value = cfg.repo;
     }
   }
-  return { load, run, schedule, connect, disconnect, setAuto, render, connected, get lastSyncAt() { return cfg && cfg.lastSyncAt; }, get auto() { return !!(cfg && cfg.auto); } };
+  return { load, run, schedule, connect, test, replaceToken, disconnect, setAuto, render, connected, get lastSyncAt() { return cfg && cfg.lastSyncAt; }, get auto() { return !!(cfg && cfg.auto); }, get tokenExpires() { return cfg && cfg.tokenExpires; }, get status() { return state.status; }, get errCode() { return state.code; } };
 })();
 
 // Write records that came from elsewhere (sync), skipping any that this device changed more recently meanwhile.
@@ -2894,7 +3093,7 @@ async function applyIncoming(incoming, downloaded, newSettings) {
   dropped.forEach(forgetShot);
   written.forEach(rec => { const i = trades.findIndex(t => t.id === rec.id); if (i >= 0) trades[i] = rec; else trades.push(rec); });
   if (s2) {
-    settings = s2; ckWork = clone(settings.checklist); renderCkEditor(); renderLimits();
+    settings = s2; ckWork = clone(settings.checklist); renderCkEditor(); renderLimits(); instWork = Object.assign({}, settings.instrumentSizes); renderInstList();
     if (!draft.dirty && !draft.editingId) resetForm(); else renderFormDynamic();
   }
   refreshAll();
@@ -2955,6 +3154,14 @@ function wire() {
   $('clearFilters').addEventListener('click', clearFilters);
   $('dash-instrument').addEventListener('change', renderDashboard);
   // Settings
+  $('instAdd').addEventListener('click', () => {
+    const sym = $('s-newSym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, ''), n = parseNum($('s-newSize').value);
+    if (!sym) { $('instErr').textContent = 'Type the symbol as your broker shows it, e.g. JP225.'; return; }
+    if (!(n > 0)) { $('instErr').textContent = 'Type the money per 1.00 move for 1 lot, e.g. 1.'; return; }
+    instWork[sym] = n; $('s-newSym').value = ''; $('s-newSize').value = ''; $('instErr').textContent = ''; renderInstList();
+  });
+  $('instSave').addEventListener('click', saveInstruments);
+  $('accentSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyAccent(b.dataset.v); });
   $('themeSeg').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     try { await saveSettings({ theme: b.dataset.v }, false); } catch (err) { toast('Not saved. ' + storageAdvice(err), true); }
@@ -2979,12 +3186,30 @@ function wire() {
   // Sync
   $('syncConnect').addEventListener('click', async () => {
     $('syncConnErr').textContent = ''; $('syncConnect').disabled = true; $('syncConnect').textContent = 'Connecting…';
-    try { await sync.connect($('s-ghOwner').value, $('s-ghRepo').value, $('s-ghToken').value); $('s-ghToken').value = ''; }
+    try { await sync.connect($('s-ghOwner').value, $('s-ghRepo').value, $('s-ghToken').value, $('s-ghExpiry').value || null); $('s-ghToken').value = ''; }
     catch (e) { $('syncConnErr').textContent = e.message || String(e); }
     finally { $('syncConnect').disabled = false; $('syncConnect').textContent = 'Connect and sync'; }
   });
   $('syncChip').addEventListener('click', openSyncSettings);
   ['s-ghOwner', 's-ghRepo', 's-ghToken'].forEach(id => $(id).addEventListener('input', () => { $('syncConnErr').textContent = ''; }));
+  $('syncTest').addEventListener('click', async () => {
+    const out = $('syncTestOut'); out.textContent = 'Checking…'; out.style.color = '';
+    try {
+      const r = await sync.test($('s-ghOwner').value, $('s-ghRepo').value, $('s-ghToken').value);
+      out.style.color = 'var(--green)';
+      out.textContent = `✓ Token accepted · ✓ Repository ${r.owner}/${r.repo} found · ✓ It is private` + (r.expires ? ` · Token runs out on ${fmtDate(r.expires)}` : '') + '. Tap Connect and sync.';
+      if (r.expires && !$('s-ghExpiry').value) $('s-ghExpiry').value = r.expires;
+    } catch (err) { out.style.color = 'var(--red)'; out.textContent = '✗ ' + ((err && err.message) || err); }
+  });
+  $('newTokenBtn').addEventListener('click', () => { $('newTokenBox').classList.toggle('hidden'); if (!$('newTokenBox').classList.contains('hidden')) $('s-newToken').focus(); });
+  $('newTokenShow').addEventListener('click', () => { const t = $('s-newToken'); const show = t.type === 'password'; t.type = show ? 'text' : 'password'; $('newTokenShow').textContent = show ? 'Hide' : 'Show'; });
+  $('s-newToken').addEventListener('input', () => { $('newTokenErr').textContent = ''; const v = $('s-newToken').value.trim(); $('newTokenHint').textContent = v ? `${v.length} characters${v.startsWith('github_pat_') ? (v.length >= 80 ? ' ✓ looks complete' : ' (too short: a full token is about 93)') : ''}` : ''; });
+  $('newTokenSave').addEventListener('click', async () => {
+    $('newTokenErr').textContent = ''; $('newTokenSave').disabled = true;
+    try { await sync.replaceToken($('s-newToken').value, $('s-newExpiry').value || null); $('s-newToken').value = ''; $('newTokenHint').textContent = ''; $('newTokenBox').classList.add('hidden'); toast('New token saved'); }
+    catch (err) { $('newTokenErr').textContent = (err && err.message) || String(err); }
+    finally { $('newTokenSave').disabled = false; }
+  });
   $('tokenShow').addEventListener('click', () => { const t = $('s-ghToken'); const show = t.type === 'password'; t.type = show ? 'text' : 'password'; $('tokenShow').textContent = show ? 'Hide' : 'Show'; });
   $('s-ghToken').addEventListener('input', () => { const v = $('s-ghToken').value.trim(); $('tokenHint').textContent = v ? `${v.length} characters${v.startsWith('github_pat_') ? (v.length >= 80 ? ' ✓ looks complete' : ' (too short: a full token is about 93)') : ''}` : ''; });
   $('syncNow').addEventListener('click', () => sync.run({ manual: true }));
@@ -3033,11 +3258,11 @@ async function init() {
     $('saveBtn').disabled = true;
     return;
   }
-  applyTheme(); renderThemeSeg();
+  applyTheme(); renderThemeSeg(); applyAccent(getAccent());
   // With a password set, nothing is shown until it is entered.
   try { await appLock.load(); } catch (e) { /* no lock record readable: open normally */ }
   if (appLock.enabled()) { appLock.lock(); await appLock.waitForUnlock(); }
-  ckWork = clone(settings.checklist); renderCkEditor(); renderLimits();
+  ckWork = clone(settings.checklist); renderCkEditor(); renderLimits(); instWork = Object.assign({}, settings.instrumentSizes); renderInstList();
   resetForm();
   refreshAll();
   try { await aiReader.load(); } catch (e) { /* screenshot reading is optional */ }
@@ -3046,7 +3271,7 @@ async function init() {
   try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {}
   // Offline + install support only when served over http(s).
   if (/^https?:$/.test(location.protocol)) {
-    document.head.append(el('link', { rel: 'manifest', href: 'manifest.json' }));
+    document.head.append(el('link', { rel: 'manifest', href: getAccent() === 'blue' ? 'manifest-blue.json' : 'manifest.json' }));
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 }

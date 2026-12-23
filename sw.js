@@ -3,8 +3,8 @@
 // v1.9: this site (billlygene.github.io) also holds Personal Evaluation. Each app now clears
 // only its own saved copies, so updating one app no longer wipes the other's offline copy.
 const PREFIX = 'trade-journal-';
-const CACHE = PREFIX + 'v1.9';
-const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = PREFIX + 'v2.0';
+const FILES = ['./', './index.html', './manifest.json', './manifest-blue.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-blue.svg', './icon-blue-192.png', './icon-blue-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
