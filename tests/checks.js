@@ -28,7 +28,7 @@ ctx.document = new Proxy({}, { get(t, k) {
   return fake('document.' + String(k)); } });
 vm.createContext(ctx);
 vm.runInContext(src + `
-;globalThis.__t = { readForm, normalizeTrade, computeStats, todayStr, addDays, setDraft: d => { draft = d; } };`, ctx);
+;globalThis.__t = { readForm, normalizeTrade, computeStats, todayStr, addDays, estimatePnl, estimateRisk, normalizeSettings, setSettings: x => { settings = x; }, setDraft: d => { draft = d; } };`, ctx);
 const T = ctx.__t;
 T.setDraft({ followedPlan: true, auto: new Set(), aiFilled: new Set() });
 let pass = 0, fail = 0;
@@ -59,4 +59,16 @@ const old = T.normalizeTrade({ id: 'a', outcome: 'Loss', pnl: 50, date: '2026-12
 ok('Old Loss saved as +50 reads as -50', old.pnl === -50, old.pnl);
 const st = T.computeStats([T.normalizeTrade({ id: 'w', outcome: 'Win', pnl: 100, date: '2026-12-01' }), old]);
 ok('Net P&L counts it as a loss (100 - 50 = 50)', st.net === 50, st.net);
+// v2.0 instruments
+const S = T.normalizeSettings({ currency: '$' }); T.setSettings(S);
+const P = (instrument, direction, entry, exit, lot) => T.estimatePnl({ instrument, direction, entry, exit, lot }, S);
+ok('Gold: 0.10 lot, +10.00 move = +$100', P('XAUUSD', 'Long', 2385, 2395, 0.1) === 100, P('XAUUSD', 'Long', 2385, 2395, 0.1));
+ok('EURUSD: 1 lot, +0.0010 = +$100', P('EURUSD', 'Long', 1.085, 1.086, 1) === 100, P('EURUSD', 'Long', 1.085, 1.086, 1));
+ok('BTCUSD: 0.5 lot short, -500 = +$250', P('BTCUSD', 'Short', 67250, 66750, 0.5) === 250, P('BTCUSD', 'Short', 67250, 66750, 0.5));
+ok('US30: 1 lot, +50 points = +$50', P('US30', 'Long', 38950, 39000, 1) === 50, P('US30', 'Long', 38950, 39000, 1));
+ok('USDJPY: works out in dollars', Math.abs(P('USDJPY', 'Long', 151, 152, 1) - 657.89) < 0.01, P('USDJPY', 'Long', 151, 152, 1));
+ok('GBPJPY: no guess for a dollar account', P('GBPJPY', 'Long', 191, 192, 1) === null, P('GBPJPY', 'Long', 191, 192, 1));
+const S2 = T.normalizeSettings({ currency: '$', instrumentSizes: { US30: 10, jp225: 1 } }); T.setSettings(S2);
+ok('Own size for US30 (10) is used', T.estimatePnl({ instrument: 'US30', direction: 'Long', entry: 38950, exit: 39000, lot: 1 }, S2) === 500);
+ok('Own instrument JP225 works', T.estimatePnl({ instrument: 'JP225', direction: 'Long', entry: 38000, exit: 38100, lot: 1 }, S2) === 100);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
